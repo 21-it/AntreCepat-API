@@ -65,17 +65,17 @@ export class OrdersController {
   }
 
   @Patch(':id/status')
-  @Roles(UserRole.MERCHANT)
-  @ApiOperation({
-    summary: 'Ubah status pesanan: PREPARING -> READY -> COMPLETED (MERCHANT)',
-  })
-  updateStatus(
-    @Param('id', ParseUUIDPipe) id: string,
-    @CurrentUser() user: AuthUser,
-    @Body() dto: UpdateOrderStatusDto,
-  ) {
-    return this.ordersService.updateStatus(id, user.id, dto.status);
-  }
+    @Roles(UserRole.MERCHANT, UserRole.ADMIN)
+    @ApiOperation({
+      summary: 'Ubah status pesanan: PREPARING -> READY -> COMPLETED (MERCHANT / ADMIN)',
+    })
+    updateStatus(
+      @Param('id', ParseUUIDPipe) id: string,
+      @CurrentUser() user: AuthUser,
+      @Body() dto: UpdateOrderStatusDto,
+    ) {
+      return this.ordersService.updateStatus(id, user, dto.status);
+    }
 
   @Patch(':id/cancel')
   @Roles(UserRole.STUDENT)

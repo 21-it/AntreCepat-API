@@ -158,39 +158,26 @@ export class OrdersService {
     return order;
   }
 
-  async updateStatus(
-    id: string,
-    merchantId: string,
-    newStatus: OrderStatus,
-  ): Promise<Order> {
-    const order = await this.orderRepo.findOne({
-      where: { id },
-      relations: {stall: true},
-    });
-    if (!order) {
-      throw new NotFoundException('Pesanan tidak ditemukan');
-    }
-    if (order.stall.ownerId !== merchantId) {
-      throw new ForbiddenException('Pesanan ini bukan milik lapak Anda');
-    }
+async updateStatus(id: string, user: AuthUser, status: OrderStatus) {
+  const order = await this.orderRepo.findOne({
+    where: { id },
+    relations: { stall: true },
+  });
 
-    const allowedTransitions: Record<OrderStatus, OrderStatus[]> = {
-      [OrderStatus.PENDING]: [OrderStatus.PREPARING],
-      [OrderStatus.PREPARING]: [OrderStatus.READY],
-      [OrderStatus.READY]: [OrderStatus.COMPLETED],
-      [OrderStatus.COMPLETED]: [],
-      [OrderStatus.CANCELLED]: [],
-    };
-
-    if (!allowedTransitions[order.status].includes(newStatus)) {
-      throw new BadRequestException(
-        `Tidak bisa mengubah status dari ${order.status} ke ${newStatus}`,
-      );
-    }
-
-    order.status = newStatus;
-    return this.orderRepo.save(order);
+  if (!order) {
+    throw new NotFoundException('Pesanan tidak ditemukan');
   }
+
+  if (
+    user.role !== UserRole.ADMIN &&
+    order.stall?.ownerId !== user.id
+  ) {
+    throw new ForbiddenException('Anda tidak berhak mengubah pesanan lapak lain');
+  }
+
+  order.status = status;
+  return this.orderRepo.save(order);
+}
 
   async cancel(id: string, studentId: string): Promise<Order> {
     return this.dataSource.transaction(async (manager) => {

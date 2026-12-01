@@ -20,16 +20,17 @@ export class MenusService {
   ) {}
 
   async create(ownerId: string, dto: CreateMenuDto): Promise<Menu> {
-    const stall = await this.stallsService.findByOwner(ownerId);
+    const stalls = await this.stallsService.findAll();
+    const stall = stalls.find((item) => item.ownerId === ownerId);
     if (!stall) {
       throw new BadRequestException(
         'Buat profil lapak terlebih dahulu sebelum menambah menu',
       );
     }
 
-    const menu = this.menuRepo.create({
+    const menu: Menu = this.menuRepo.create({
       ...dto,
-      stallId: stall.id,
+      stallId: String(stall.id),
     });
     return this.menuRepo.save(menu);
   }

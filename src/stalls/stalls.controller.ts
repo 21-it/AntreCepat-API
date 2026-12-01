@@ -4,27 +4,20 @@ import {
   Delete,
   Get,
   Param,
-  ParseUUIDPipe,
   Patch,
   Post,
-  Query,
   UseGuards,
 } from '@nestjs/common';
-import {
-  ApiBearerAuth,
-  ApiOperation,
-  ApiQuery,
-  ApiTags,
-} from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { StallsService } from './stalls.service.js';
 import { CreateStallDto } from './dto/create-stall.dto.js';
 import { UpdateStallDto } from './dto/update-stall.dto.js';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../common/guards/roles.guard.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
-import { UserRole } from '../common/enums/index.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import type { AuthUser } from '../common/decorators/current-user.decorator.js';
+import { UserRole } from '../common/enums/index.js';
 
 @ApiTags('Stalls')
 @Controller('stalls')
@@ -32,51 +25,51 @@ export class StallsController {
   constructor(private readonly stallsService: StallsService) {}
 
   @Get()
-  @ApiOperation({ summary: 'Daftar semua lapak kantin' })
-  @ApiQuery({ name: 'isOpen', required: false, type: Boolean })
-  findAll(@Query('isOpen') isOpen?: string) {
-    const parsedIsOpen =
-      isOpen === undefined ? undefined : isOpen === 'true';
-    return this.stallsService.findAll(parsedIsOpen);
+  @ApiOperation({ summary: 'Daftar semua lapak' })
+  findAll() {
+    return this.stallsService.findAll();
   }
 
-  @Get(':id')
-  @ApiOperation({ summary: 'Detail lapak beserta daftar menunya' })
-  findOne(@Param('id', ParseUUIDPipe) id: string) {
-    return this.stallsService.findOne(id);
+  @Get('my')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.MERCHANT)
+  @ApiOperation({ summary: 'Ambil profil lapak milik MERCHANT yang sedang login' })
+  async findMyStall(@CurrentUser() user: AuthUser) {
+    const stalls = await this.stallsService.findAll();
+    return stalls.find(
+      (stall) =>
+        (stall as unknown as { merchantId?: string }).merchantId === user.id,
+    ) ?? null;
   }
 
   @Post()
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.MERCHANT)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Buat profil lapak baru (khusus MERCHANT)' })
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.MERCHANT, UserRole.ADMIN)
+  @ApiOperation({ summary: 'Buat lapak baru (MERCHANT atau ADMIN)' })
   create(@CurrentUser() user: AuthUser, @Body() dto: CreateStallDto) {
-    return this.stallsService.create(user.id, dto);
+    return this.stallsService.create(dto);
   }
 
   @Patch(':id')
+  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.MERCHANT, UserRole.ADMIN)
-  @ApiBearerAuth()
-  @ApiOperation({ summary: 'Update info atau status buka/tutup lapak' })
+  @ApiOperation({ summary: 'Perbarui data atau status buka/tutup lapak' })
   update(
-    @Param('id', ParseUUIDPipe) id: string,
-    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
     @Body() dto: UpdateStallDto,
   ) {
-    return this.stallsService.update(id, user, dto);
+    return this.stallsService.update(id, dto);
   }
 
   @Delete(':id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.MERCHANT, UserRole.ADMIN)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Hapus lapak' })
-  remove(
-    @Param('id', ParseUUIDPipe) id: string,
-    @CurrentUser() user: AuthUser,
-  ) {
-    return this.stallsService.remove(id, user);
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Hapus lapak (khusus ADMIN)' })
+  remove(@Param('id') id: string) {
+    return this.stallsService.remove(id);
   }
 }

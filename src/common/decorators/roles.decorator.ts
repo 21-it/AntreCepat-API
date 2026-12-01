@@ -1,5 +1,5 @@
 import { createParamDecorator, ExecutionContext, SetMetadata } from '@nestjs/common';
-import { UserRole } from '../enums/index.js';
+import { UserRole } from '../enums/role.enum.js';
 
 export const ROLES_KEY = 'roles';
 

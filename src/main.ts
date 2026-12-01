@@ -7,7 +7,12 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
   // Aktifkan CORS agar frontend di semester genap bisa mengakses API
-  app.enableCors();
+  app.enableCors({
+      origin: process.env.FRONTEND_URL
+        ? process.env.FRONTEND_URL.split(',')
+        : true,
+      credentials: true,
+    });
 
   // Validasi DTO otomatis di semua endpoint
   app.useGlobalPipes(
@@ -30,7 +35,7 @@ async function bootstrap() {
   SwaggerModule.setup('api/docs', app, document);
 
   const port = process.env.PORT || 3000;
-  await app.listen(port);
+  await app.listen(port, '0.0.0.0');
   console.log(`Server berjalan di http://localhost:${port}`);
   console.log(`Swagger UI tersedia di http://localhost:${port}/api/docs`);
 }

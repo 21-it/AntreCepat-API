@@ -6,9 +6,14 @@ import {
   OneToOne,
   OneToMany,
 } from 'typeorm';
-import { UserRole } from '../../common/enums/index.js';
 import { Stall } from '../../stalls/entities/stall.entity.js';
 import { Order } from '../../orders/entities/order.entity.js';
+
+export enum UserRole {
+  ADMIN = 'ADMIN',
+  MERCHANT = 'MERCHANT',
+  STUDENT = 'STUDENT',
+}
 
 @Entity('users')
 export class User {

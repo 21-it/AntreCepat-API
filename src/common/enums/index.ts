@@ -1,7 +1,7 @@
 export enum UserRole {
-  STUDENT = 'STUDENT',
-  MERCHANT = 'MERCHANT',
   ADMIN = 'ADMIN',
+  MERCHANT = 'MERCHANT',
+  STUDENT = 'STUDENT',
 }
 
 export enum PickupSlot {
