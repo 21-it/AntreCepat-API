@@ -9,7 +9,7 @@ async function bootstrap() {
   // Aktifkan CORS agar frontend di semester genap bisa mengakses API
   app.enableCors({
       origin: process.env.FRONTEND_URL
-        ? process.env.FRONTEND_URL.split(',')
+        ? process.env.FRONTEND_URL.split(',').map((u) => u.trim())
         : true,
       credentials: true,
     });
